@@ -4,8 +4,12 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -32,3 +36,21 @@ jobs:
         with:
           name: VoiceReminder-apk
           path: VoiceReminder.apk
+
+      - name: Publish APK as a Release (easy download on phone)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest VoiceReminder.apk --title "Voice Reminder (latest)" --notes "Download VoiceReminder.apk below and install it on your phone."
+
+      - name: Save APK to the 'apk' branch
+        run: |
+          mkdir /tmp/apkbranch && cp VoiceReminder.apk /tmp/apkbranch/
+          cd /tmp/apkbranch
+          git init -q -b apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add VoiceReminder.apk
+          git commit -qm "APK from ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
