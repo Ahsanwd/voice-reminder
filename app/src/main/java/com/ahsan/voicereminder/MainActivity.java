@@ -150,8 +150,8 @@ public class MainActivity extends Activity {
         root.setPadding(pad, Ui.dp(this, 40), pad, Ui.dp(this, 40));
         scroll.addView(root);
 
-        root.addView(Ui.text(this, "Voice Reminder", 30, Ui.TEXT, true));
-        TextView sub = Ui.text(this, "Tap the mic and say the day, time and task.\nExample: \"Kal shaam 5 baje doctor ke paas jana hai\"", 14, Ui.MUTED, false);
+        root.addView(Ui.text(this, "Yaad", 34, Ui.TEXT, true));
+        TextView sub = Ui.text(this, "Voice Reminder \u00B7 Tap the mic and say the day, time and task.\nExample: \"Kal shaam 5 baje doctor ke paas jana hai\"", 14, Ui.MUTED, false);
         sub.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 18));
         root.addView(sub);
 
@@ -337,7 +337,7 @@ public class MainActivity extends Activity {
         // Vivo / Xiaomi / Oppo / Realme block apps from starting in the background unless "Auto-start" is on.
         if (isBrand("vivo", "iqoo", "xiaomi", "redmi", "poco", "oppo", "realme", "oneplus", "infinix", "tecno", "itel") && !skipped("autostart")) {
             addSetupRow("Turn on Auto-start",
-                    "Find Voice Reminder in the list and switch it ON, then come back and tap Done.",
+                    "Find Yaad in the list and switch it ON, then come back and tap Done.",
                     "autostart", this::openAutoStartSettings);
         }
         if (setupBox.getChildCount() > 0) {
