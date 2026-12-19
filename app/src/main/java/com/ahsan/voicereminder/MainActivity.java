@@ -105,6 +105,8 @@ public class MainActivity extends Activity {
         helpLine(box, "\u2022 Urdu mein bolna ho to \u201CUrdu\u201D, Roman ya English ke liye \u201CEnglish / Roman\u201D chunein.", Ui.TEXT, 14, false);
         helpLine(box, "\u2022 Mic dabane ke baad ek saans mein, saaf aur aaram se bolein.", Ui.TEXT, 14, false);
         helpLine(box, "\u2022 Save se pehle \u201CWhen\u201D zaroor check karein. Ghalat ho to \u201CChange Time\u201D dabayein.", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 Awaaz kaam na kare to \u201CType Instead\u201D dabayein aur yahi jumla likh dein.", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 Voice ke liye phone mein Google app hona zaroori hai (Infinix, Tecno, itel par bhi).", Ui.TEXT, 14, false);
 
         new AlertDialog.Builder(this)
                 .setTitle("How to Speak")
@@ -186,6 +188,13 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 120));
         micLp.setMargins(0, Ui.dp(this, 20), 0, Ui.dp(this, 10));
         root.addView(mic, micLp);
+
+        Button type = Ui.button(this, "\u2328  Type Instead", Ui.CARD);
+        type.setTextSize(14);
+        type.setOnClickListener(v -> showTypeDialog());
+        LinearLayout.LayoutParams typeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
+        typeLp.bottomMargin = Ui.dp(this, 10);
+        root.addView(type, typeLp);
 
         Button help = Ui.button(this, "\u2753  How to Speak", Ui.CARD);
         help.setTextSize(14);
@@ -326,7 +335,7 @@ public class MainActivity extends Activity {
                             Uri.parse("package:" + pkg))));
         }
         // Vivo / Xiaomi / Oppo / Realme block apps from starting in the background unless "Auto-start" is on.
-        if (isBrand("vivo", "iqoo", "xiaomi", "redmi", "poco", "oppo", "realme", "oneplus") && !skipped("autostart")) {
+        if (isBrand("vivo", "iqoo", "xiaomi", "redmi", "poco", "oppo", "realme", "oneplus", "infinix", "tecno", "itel") && !skipped("autostart")) {
             addSetupRow("Turn on Auto-start",
                     "Find Voice Reminder in the list and switch it ON, then come back and tap Done.",
                     "autostart", this::openAutoStartSettings);
@@ -403,6 +412,9 @@ public class MainActivity extends Activity {
 
     private void openAutoStartSettings() {
         List<Intent> tries = new ArrayList<>();
+        // Infinix / Tecno / itel (Phone Master)
+        tries.add(component("com.transsion.phonemaster", "com.cyin.himgr.autostart.AutoStartActivity"));
+        tries.add(component("com.transsion.phonemanager", "com.itel.autobootmanager.activity.AutoBootMgrActivity"));
         tries.add(component("com.vivo.permissionmanager",
                 "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"));
         tries.add(component("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"));
@@ -445,23 +457,72 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- voice
 
-    private void startListening() {
+    private static final String GOOGLE_APP = "com.google.android.googlequicksearchbox";
+
+    private Intent speechIntent(String pkg) {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang);
+        i.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false);
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         i.putExtra(RecognizerIntent.EXTRA_PROMPT, lang.startsWith("ur")
                 ? "بولیں: دن، وقت اور کام" : "Say the day, time and task");
+        if (pkg != null) i.setPackage(pkg);
+        return i;
+    }
+
+    private void startListening() {
+        // Google's voice typing understands Urdu best. Some phones (Infinix, Tecno, itel, Vivo)
+        // have their own voice app that may open instead, so ask for Google's first.
         try {
-            startActivityForResult(i, REQ_SPEECH);
-        } catch (ActivityNotFoundException e) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Voice input not found")
-                    .setMessage("Please install or update the Google app from Play Store, then try again.")
-                    .setPositiveButton("OK", null)
-                    .show();
+            startActivityForResult(speechIntent(GOOGLE_APP), REQ_SPEECH);
+            return;
+        } catch (Exception ignored) {
         }
+        try {
+            startActivityForResult(speechIntent(null), REQ_SPEECH);
+            return;
+        } catch (Exception ignored) {
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Voice input not available")
+                .setMessage("Install or update the \u201CGoogle\u201D app from Play Store for voice input.\n\nFor now you can type the reminder instead.")
+                .setPositiveButton("Type Instead", (d, w) -> showTypeDialog())
+                .setNeutralButton("Open Play Store", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + GOOGLE_APP)));
+                    } catch (Exception e) {
+                        startActivity(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse("https://play.google.com/store/apps/details?id=" + GOOGLE_APP)));
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /** Same as speaking, but typed: "kal 9 baj kar 40 minute meeting". */
+    private void showTypeDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int p = Ui.dp(this, 22);
+        box.setPadding(p, Ui.dp(this, 8), p, 0);
+        EditText input = new EditText(this);
+        input.setHint("kal 9 baj kar 40 minute meeting");
+        input.setTextColor(Ui.TEXT);
+        input.setHintTextColor(Ui.MUTED);
+        input.setTextSize(17);
+        box.addView(input);
+        new AlertDialog.Builder(this)
+                .setTitle("Type your reminder")
+                .setView(box)
+                .setPositiveButton("Next", (d, w) -> {
+                    String text = input.getText().toString().trim();
+                    if (text.isEmpty()) return;
+                    showConfirm(text, ReminderParser.parse(text, Calendar.getInstance()));
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     @Override
@@ -475,13 +536,12 @@ public class MainActivity extends Activity {
         Calendar now = Calendar.getInstance();
         ReminderParser.Result best = null;
         String heard = results.get(0);
+        int bestScore = -1;
         for (String s : results) {
             ReminderParser.Result r = ReminderParser.parse(s, now);
-            if (r != null && (r.timeHeard || r.dateHeard)) {
-                best = r;
-                heard = s;
-                if (r.timeHeard) break;
-            }
+            if (r == null || !(r.timeHeard || r.dateHeard)) continue;
+            int score = (r.timeHeard ? 2 : 0) + (r.dateHeard ? 1 : 0);
+            if (score > bestScore) { best = r; heard = s; bestScore = score; }
         }
         showConfirm(heard, best);
     }

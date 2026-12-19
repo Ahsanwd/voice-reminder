@@ -158,10 +158,67 @@ public final class ReminderParser {
         return Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
+    /** Hindi (Devanagari) output from some recognisers -> the Roman words the rules already know. */
+    private static final String[][] DEVANAGARI = {
+            {"बज कर", "bajkar"}, {"बजे कर", "bajkar"}, {"बज के", "bajke"}, {"बजे के", "bajke"},
+            {"मिनट में", "minute mein"}, {"घंटे में", "ghante mein"}, {"दिन में", "din mein"},
+            {"एक बजे", "1 baje"}, {"दो बजे", "2 baje"}, {"एक घंटे", "1 ghante"}, {"एक घंटा", "1 ghanta"},
+            {"दो घंटे", "2 ghante"}, {"दो दिन", "2 din"}, {"एक दिन", "1 din"},
+            {"बजकर", "bajkar"}, {"बजके", "bajke"}, {"बजे", "baje"}, {"बज", "baj"}, 
+            {"मिनट", "minute"}, {"घंटे", "ghante"}, {"घंटा", "ghanta"}, {"घण्टे", "ghante"}, {"बाद", "baad"}, 
+            {"दिन", "din"}, {"परसों", "parson"}, {"कल", "kal"}, {"आज", "aaj"}, {"सुबह", "subah"}, {"दोपहर", "dopahar"},
+            {"शाम", "shaam"}, {"रात", "raat"}, {"साढ़े", "saarhe"}, {"सवा", "sawa"}, {"पौने", "paune"}, {"डेढ़", "dedh"},
+            {"ढाई", "dhai"}, {"आधे", "aadhe"}, {"आधा", "aadha"}, 
+            {"अगले", "agle"}, {"हफ्ते", "hafte"}, {"हफ़्ते", "hafte"}, {"तारीख", "tareekh"}, {"तारीख़", "tareekh"},
+            {"सोमवार", "monday"}, {"मंगलवार", "tuesday"}, {"बुधवार", "wednesday"}, {"गुरुवार", "thursday"},
+            {"वीरवार", "thursday"}, {"शुक्रवार", "friday"}, {"जुम्मे", "jumme"}, {"शनिवार", "saturday"}, {"रविवार", "sunday"},
+            {"इतवार", "itwar"}, {"जनवरी", "january"}, {"फरवरी", "february"}, {"मार्च", "march"}, {"अप्रैल", "april"},
+            {"मई", "may"}, {"जून", "june"}, {"जुलाई", "july"}, {"अगस्त", "august"}, {"सितंबर", "september"},
+            {"अक्टूबर", "october"}, {"नवंबर", "november"}, {"दिसंबर", "december"},
+            {"तीन", "teen"}, {"चार", "char"}, {"पांच", "paanch"}, {"पाँच", "paanch"},
+            {"छह", "chhe"}, {"छः", "chhe"}, {"छे", "chhe"}, {"सात", "saat"}, {"आठ", "aath"}, {"नौ", "nau"}, {"दस", "das"},
+            {"ग्यारह", "gyarah"}, {"बारह", "barah"}, {"तेरह", "terah"}, {"चौदह", "chaudah"}, {"पंद्रह", "pandrah"},
+            {"सोलह", "solah"}, {"सत्रह", "satrah"}, {"अठारह", "atharah"}, {"उन्नीस", "unnees"}, {"बीस", "bees"},
+            {"इक्कीस", "ikkees"}, {"बाईस", "baees"}, {"तेईस", "teis"}, {"चौबीस", "chaubees"}, {"पच्चीस", "pachees"},
+            {"छब्बीस", "chhabbees"}, {"सत्ताईस", "sattaees"}, {"अट्ठाईस", "atthaees"}, {"उनतीस", "untees"}, {"तीस", "tees"},
+            {"इकतीस", "iktees"}, {"बत्तीस", "battees"}, {"तैंतीस", "taintees"}, {"चौंतीस", "chauntees"}, {"पैंतीस", "paintees"},
+            {"छत्तीस", "chhattees"}, {"सैंतीस", "saintees"}, {"अड़तीस", "artees"}, {"उनतालीस", "untalees"},
+            {"चालीस", "chalees"}, {"इकतालीस", "iktalees"}, {"बयालीस", "bayalees"}, {"तैंतालीस", "taintalees"},
+            {"चवालीस", "chawalees"}, {"पैंतालीस", "paintalees"}, {"छियालीस", "chhiyalees"}, {"सैंतालीस", "saintalees"},
+            {"अड़तालीस", "artalees"}, {"उनचास", "unchaas"}, {"पचास", "pachaas"}, {"इक्यावन", "ikyavan"}, {"बावन", "baavan"},
+            {"तिरपन", "tirpan"}, {"चौवन", "chauvan"}, {"पचपन", "pachpan"}, {"छप्पन", "chhappan"}, {"सत्तावन", "sattavan"},
+            {"अट्ठावन", "atthavan"}, {"उनसठ", "unsath"},
+    };
+    private static final Pattern[] DEV_PATTERNS = new Pattern[DEVANAGARI.length];
+    static {
+        // longest first, NFC so "ढ़" written either way matches
+        java.util.Arrays.sort(DEVANAGARI, (x, y) -> y[0].length() - x[0].length());
+        for (int i = 0; i < DEVANAGARI.length; i++) {
+            DEVANAGARI[i][0] = java.text.Normalizer.normalize(DEVANAGARI[i][0], java.text.Normalizer.Form.NFC);
+            DEV_PATTERNS[i] = Pattern.compile("(?<![\\p{L}\\p{M}])" + Pattern.quote(DEVANAGARI[i][0]) + "(?![\\p{L}\\p{M}])");
+        }
+    }
+
+    private static boolean hasDevanagari(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '\u0900' && c <= '\u097F') return true;
+        }
+        return false;
+    }
+
     private static String normalize(String s) {
+        s = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFC);
+        if (hasDevanagari(s)) {
+            for (int i = 0; i < DEVANAGARI.length; i++) {
+                s = DEV_PATTERNS[i].matcher(s).replaceAll(" " + DEVANAGARI[i][1] + " ");
+            }
+        }
         StringBuilder sb = new StringBuilder();
         for (char c : s.toCharArray()) {
-            if (c >= '\u06F0' && c <= '\u06F9') sb.append((char) ('0' + (c - '\u06F0')));      // Urdu digits
+            if (c >= '\u0966' && c <= '\u096F') sb.append((char) ('0' + (c - '\u0966')));      // Devanagari digits
+            else if (c == '\u0964' || c == '\u0965') sb.append(' ');                              // । ॥
+            else if (c >= '\u06F0' && c <= '\u06F9') sb.append((char) ('0' + (c - '\u06F0')));      // Urdu digits
             else if (c >= '\u0660' && c <= '\u0669') sb.append((char) ('0' + (c - '\u0660'))); // Arabic digits
             else if (c == '\u06D4' || c == '\u060C' || c == '\u061F' || c == ',' || c == '!' || c == '?' || c == ';')
                 sb.append(' ');
@@ -203,6 +260,21 @@ public final class ReminderParser {
         w = toClock(m);
         m = p(B1 + "(\\d{1,2})\\s*" + BAJE + "\\s*(\\d{1,2})\\s*" + MIN + B2).matcher(w);
         w = toClock(m);
+        //    "940 pm", "at 1130", "940 baje" (recogniser wrote nine-forty as one number)
+        m = p(B1 + "(at\\s+)?(\\d{1,2})(\\d{2})" + B2 + "(?=(\\s*(?:am|pm|" + BAJE + ")" + B2 + ")?)").matcher(w);
+        {
+            StringBuffer sb = new StringBuffer();
+            while (m.find()) {
+                boolean ok = m.group(1) != null || (m.group(4) != null && !m.group(4).isEmpty());
+                int h = Integer.parseInt(m.group(2)), mi = Integer.parseInt(m.group(3));
+                String rep = (ok && h >= 1 && h <= 12 && mi <= 59)
+                        ? (m.group(1) != null ? " at " : " ") + h + ":" + m.group(3) + " "
+                        : m.group();
+                m.appendReplacement(sb, Matcher.quoteReplacement(rep));
+            }
+            m.appendTail(sb);
+            w = sb.toString();
+        }
         //    "9 40 pm", "9 40 baje", "9 40 pe" (recogniser dropped the colon)
         m = p(B1 + "(\\d{1,2})\\s+(\\d{2})(?=\\s*(?:am|pm|" + BAJE + "|par|pe|pr|per|پر|ko|کو|on)" + B2 + ")").matcher(w);
         w = toClock(m);
@@ -521,8 +593,8 @@ public final class ReminderParser {
         return sb.toString();
     }
 
-    private static final Pattern FILLER_PHRASES = p(B1 + "(?:remind me to|remind me|reminder set karo|set a reminder (?:to|for)|set reminder (?:to|for)|set a reminder|set reminder|reminder lagao|reminder laga do|reminder|yaad dila dena|yaad dila do|yaad dilana|yaad dilao|yaad karwana|yaad karwa dena|yad dila dena|yad dilana|یاد دلا دینا|یاد دلانا|یاد دلا دو|یاد کروانا|ریمائنڈر)" + B2);
-    private static final Pattern EDGE_WORDS = p("^(?:mujhe|mujhay|mujhy|muje|mjhe|ko|ke|ki|ka|par|pe|pr|at|on|by|to|for|and|aur|se|baje|bje|please|plz|hai|he|hy|ha|ہے|مجھے|کو|کے|کی|کا|پر|سے|اور|بجے|that|i have to|i need to|have to|need to)$");
+    private static final Pattern FILLER_PHRASES = p(B1 + "(?:remind me to|remind me|reminder set karo|set a reminder (?:to|for)|set reminder (?:to|for)|set a reminder|set reminder|reminder lagao|reminder laga do|reminder|yaad dila dena|yaad dila do|yaad dilana|yaad dilao|yaad karwana|yaad karwa dena|yad dila dena|yad dilana|یاد دلا دینا|یاد دلانا|یاد دلا دو|یاد کروانا|ریمائنڈر|याद दिलाना|याद दिला देना|याद दिला दो|रिमाइंडर)" + B2);
+    private static final Pattern EDGE_WORDS = p("^(?:mujhe|mujhay|mujhy|muje|mjhe|ko|ke|ki|ka|par|pe|pr|at|on|by|to|for|and|aur|se|baje|bje|please|plz|hai|he|hy|ha|ہے|مجھے|کو|کے|کی|کا|پر|سے|اور|بجے|that|i have to|i need to|have to|need to|को|के|की|का|पर|पे|से|और|है|मुझे|याद|दिलाना|दिला|दो|देना|कि|ki|کہ)$");
 
     private static String cleanTask(String w, String original) {
         String t = FILLER_PHRASES.matcher(w).replaceAll(" ");

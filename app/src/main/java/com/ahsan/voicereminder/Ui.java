@@ -92,4 +92,13 @@ final class Ui {
         }
         return false;
     }
+
+    static boolean hasDevanagari(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= '\u0900' && ch <= '\u097F') return true;
+        }
+        return false;
+    }
 }

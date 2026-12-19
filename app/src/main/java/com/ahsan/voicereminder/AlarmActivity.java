@@ -196,14 +196,17 @@ public class AlarmActivity extends Activity {
         if (Ui.hasUrduScript(reminder.task)) {
             loc = new Locale("ur", "PK");
             text = "یاد دہانی۔ " + reminder.task;
+        } else if (Ui.hasDevanagari(reminder.task)) {
+            loc = new Locale("hi", "IN");
+            text = "रिमाइंडर। " + reminder.task;
         } else {
             loc = new Locale("en", "IN"); // reads Roman Urdu more naturally than US English
             text = "Reminder. " + reminder.task;
         }
         int res = tts.setLanguage(loc);
         if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-            if (Ui.hasUrduScript(reminder.task)) {
-                // no Urdu voice on this phone
+            if (Ui.hasUrduScript(reminder.task) || Ui.hasDevanagari(reminder.task)) {
+                // no Urdu/Hindi voice on this phone
                 tts.setLanguage(Locale.US);
                 text = "Reminder. Please check your screen.";
             } else {
