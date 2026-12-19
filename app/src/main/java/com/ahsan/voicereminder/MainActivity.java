@@ -51,6 +51,78 @@ public class MainActivity extends Activity {
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
         }
+        if (!prefs().getBoolean("help_seen", false)) {
+            prefs().edit().putBoolean("help_seen", true).apply();
+            showHelp();
+        }
+    }
+
+    // ---------------------------------------------------------------- help
+
+    private void showHelp() {
+        ScrollView sv = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int p = Ui.dp(this, 22);
+        box.setPadding(p, Ui.dp(this, 6), p, Ui.dp(this, 10));
+        sv.addView(box);
+
+        helpHead(box, "Formula");
+        helpLine(box, "DIN  +  WAQT  +  KAAM", Ui.AMBER, 18, true);
+        helpLine(box, "\u201CKal shaam 5 baje doctor ke paas jana hai\u201D", Ui.TEXT, 15, false);
+
+        helpHead(box, "1. Din (Day)");
+        helpLine(box, "aaj \u00B7 kal \u00B7 parson \u00B7 Monday ko \u00B7 Jumme ko \u00B7 25 December ko \u00B7 15 tareekh ko \u00B7 agle hafte", Ui.TEXT, 14, false);
+        helpLine(box, "Din na bolein to aaj ka din (ya waqt guzar gaya ho to kal).", Ui.MUTED, 13, false);
+
+        helpHead(box, "2. Waqt (Time)");
+        helpLine(box, "5 baje  \u2192 5:00", Ui.TEXT, 14, false);
+        helpLine(box, "9 baj kar 40 minute  \u2192 9:40", Ui.TEXT, 14, false);
+        helpLine(box, "sawa 9  \u2192 9:15", Ui.TEXT, 14, false);
+        helpLine(box, "saarhe 4  \u2192 4:30", Ui.TEXT, 14, false);
+        helpLine(box, "paune 10  \u2192 9:45", Ui.TEXT, 14, false);
+        helpLine(box, "dedh baje  \u2192 1:30  \u00B7  dhai baje  \u2192 2:30", Ui.TEXT, 14, false);
+        helpLine(box, "10 minute baad \u00B7 aadhe ghante baad \u00B7 2 ghante baad", Ui.TEXT, 14, false);
+
+        helpHead(box, "3. Subah / Shaam zaroor bolein");
+        helpLine(box, "subah \u00B7 dopahar \u00B7 shaam \u00B7 raat", Ui.TEXT, 14, false);
+        helpLine(box, "\u201Csubah 7 baje\u201D = 7 AM,  \u201Cshaam 7 baje\u201D = 7 PM", Ui.TEXT, 14, false);
+        helpLine(box, "Na bolein to: 1 se 6 baje = shaam (PM). 7 se 11 baje = subah (AM), lekin aaj ka wo waqt guzar chuka ho to shaam (PM).", Ui.MUTED, 13, false);
+        helpLine(box, "Sirf din bolein, waqt nahi = subah 9 baje.", Ui.MUTED, 13, false);
+
+        helpHead(box, "4. Kaam (Task)");
+        helpLine(box, "Jo yaad dilana hai, aam zubaan mein bolein: \u201Cammi ko call karni hai\u201D, \u201Cdawai leni hai\u201D.", Ui.TEXT, 14, false);
+
+        helpHead(box, "Misaalein (Examples)");
+        helpLine(box, "\u2022 Kal subah 8 baje dawai leni hai", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 Aaj raat 9 baj kar 40 minute par ammi ko call karni hai", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 Monday ko saarhe 4 baje bank jana hai", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 25 December ko dopahar 2 baje shaadi par jana hai", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 10 minute baad chai band karni hai", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 Tomorrow at 7:30 pm call Ali", Ui.TEXT, 14, false);
+
+        helpHead(box, "Tips");
+        helpLine(box, "\u2022 Urdu mein bolna ho to \u201CUrdu\u201D, Roman ya English ke liye \u201CEnglish / Roman\u201D chunein.", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 Mic dabane ke baad ek saans mein, saaf aur aaram se bolein.", Ui.TEXT, 14, false);
+        helpLine(box, "\u2022 Save se pehle \u201CWhen\u201D zaroor check karein. Ghalat ho to \u201CChange Time\u201D dabayein.", Ui.TEXT, 14, false);
+
+        new AlertDialog.Builder(this)
+                .setTitle("How to Speak")
+                .setView(sv)
+                .setPositiveButton("Got it", null)
+                .show();
+    }
+
+    private void helpHead(LinearLayout box, String t) {
+        TextView h = Ui.text(this, t, 13, Ui.ACCENT, true);
+        h.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+        box.addView(h);
+    }
+
+    private void helpLine(LinearLayout box, String t, int color, float sp, boolean bold) {
+        TextView v = Ui.text(this, t, sp, color, bold);
+        v.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 2));
+        box.addView(v);
     }
 
     @Override
@@ -114,6 +186,13 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 120));
         micLp.setMargins(0, Ui.dp(this, 20), 0, Ui.dp(this, 10));
         root.addView(mic, micLp);
+
+        Button help = Ui.button(this, "\u2753  How to Speak", Ui.CARD);
+        help.setTextSize(14);
+        help.setOnClickListener(v -> showHelp());
+        LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 48));
+        helpLp.bottomMargin = Ui.dp(this, 10);
+        root.addView(help, helpLp);
 
         Button test = Ui.button(this, "Test Alarm (in 10 seconds)", Ui.CARD);
         test.setTextSize(14);
