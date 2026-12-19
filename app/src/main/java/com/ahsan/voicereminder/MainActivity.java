@@ -202,37 +202,55 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- setup checks
 
+    private static boolean isBrand(String... names) {
+        String m = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(java.util.Locale.ROOT);
+        for (String n : names) if (m.contains(n)) return true;
+        return false;
+    }
+
+    private boolean skipped(String key) {
+        return prefs().getBoolean("skip_" + key, false);
+    }
+
     private void refreshSetup() {
         setupBox.removeAllViews();
+        String pkg = getPackageName();
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            addSetupRow("Allow Notifications", "Needed to show reminders.", () ->
+            addSetupRow("Allow Notifications", "Needed to show reminders.", null, () ->
                     openSettings(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, pkg)));
         }
         if (Build.VERSION.SDK_INT >= 34) {
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (!nm.canUseFullScreenIntent()) {
-                addSetupRow("Allow Full-Screen Alerts", "Lets the reminder fill the screen when the phone is locked.", () ->
+                addSetupRow("Allow Full-Screen Alerts", "Lets the reminder fill the screen when the phone is locked.", null, () ->
                         openSettings(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                Uri.parse("package:" + getPackageName()))));
+                                Uri.parse("package:" + pkg))));
             }
         }
-        if (!Settings.canDrawOverlays(this)) {
-            addSetupRow("Allow \"Appear on Top\"", "Lets the reminder open on screen even while you use other apps.", () ->
-                    openSettings(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:" + getPackageName()))));
+        // Android 9 and older can open the reminder screen without this permission.
+        if (Build.VERSION.SDK_INT >= 29 && !Settings.canDrawOverlays(this) && !skipped("overlay")) {
+            addSetupRow("Allow \"Appear on Top\"",
+                    "Optional. Opens the reminder even while you use other apps. Without it you still get the alarm, voice and a pop-up.",
+                    "overlay", this::openOverlaySettings);
         }
         if (!AlarmScheduler.canSchedule(this) && Build.VERSION.SDK_INT >= 31) {
-            addSetupRow("Allow Alarms", "Needed to ring at the exact time.", () ->
+            addSetupRow("Allow Alarms", "Needed to ring at the exact time.", null, () ->
                     openSettings(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:" + getPackageName()))));
+                            Uri.parse("package:" + pkg))));
         }
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        if (!pm.isIgnoringBatteryOptimizations(getPackageName())) {
-            addSetupRow("Battery: Unrestricted", "Stops Samsung from putting the app to sleep.", () ->
+        if (!pm.isIgnoringBatteryOptimizations(pkg) && !skipped("battery")) {
+            addSetupRow("Battery: No Limits", "Stops the phone from putting the app to sleep.", "battery", () ->
                     openSettings(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                            Uri.parse("package:" + getPackageName()))));
+                            Uri.parse("package:" + pkg))));
+        }
+        // Vivo / Xiaomi / Oppo / Realme block apps from starting in the background unless "Auto-start" is on.
+        if (isBrand("vivo", "iqoo", "xiaomi", "redmi", "poco", "oppo", "realme", "oneplus") && !skipped("autostart")) {
+            addSetupRow("Turn on Auto-start",
+                    "Find Voice Reminder in the list and switch it ON, then come back and tap Done.",
+                    "autostart", this::openAutoStartSettings);
         }
         if (setupBox.getChildCount() > 0) {
             TextView h = Ui.text(this, "Finish setup (one time)", 13, Ui.AMBER, true);
@@ -241,27 +259,97 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void addSetupRow(String title, String desc, Runnable action) {
+    /** skipKey != null adds a small "Skip"/"Done" button that hides the row for good. */
+    private void addSetupRow(String title, String desc, String skipKey, Runnable action) {
         LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(Ui.rounded(this, Color.parseColor("#3B2F0B"), 14));
         int p = Ui.dp(this, 12);
         card.setPadding(p, p, p, p);
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        texts.addView(Ui.text(this, title, 15, Ui.TEXT, true));
-        texts.addView(Ui.text(this, desc, 12, Ui.MUTED, false));
-        card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button b = Ui.button(this, "Allow", Ui.AMBER);
+        card.addView(Ui.text(this, title, 15, Ui.TEXT, true));
+        TextView d = Ui.text(this, desc, 12, Ui.MUTED, false);
+        d.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 10));
+        card.addView(d);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button b = Ui.button(this, "Open Settings", Ui.AMBER);
         b.setTextSize(13);
         b.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
         b.setOnClickListener(v -> action.run());
-        card.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 40)));
+        row.addView(b, new LinearLayout.LayoutParams(0, Ui.dp(this, 42), 1f));
+        if (skipKey != null) {
+            Button skip = Ui.button(this, "autostart".equals(skipKey) ? "Done" : "Skip", Color.parseColor("#334155"));
+            skip.setTextSize(13);
+            skip.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
+            skip.setOnClickListener(v -> {
+                prefs().edit().putBoolean("skip_" + skipKey, true).apply();
+                refreshSetup();
+            });
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, Ui.dp(this, 42), 1f);
+            slp.leftMargin = Ui.dp(this, 8);
+            row.addView(skip, slp);
+        }
+        card.addView(row);
+
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Ui.dp(this, 8);
         setupBox.addView(card, lp);
+    }
+
+    private Intent component(String pkg, String cls) {
+        return new Intent().setComponent(new android.content.ComponentName(pkg, cls));
+    }
+
+    private void openOverlaySettings() {
+        String pkg = getPackageName();
+        List<Intent> tries = new ArrayList<>();
+        if (isBrand("vivo", "iqoo")) {
+            tries.add(component("com.vivo.permissionmanager",
+                    "com.vivo.permissionmanager.activity.SoftPermissionDetailActivity").putExtra("packagename", pkg));
+            tries.add(component("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.FloatWindowManager")
+                    .putExtra("packagename", pkg));
+        } else if (isBrand("xiaomi", "redmi", "poco")) {
+            tries.add(new Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter",
+                    "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", pkg));
+        } else if (isBrand("oppo", "realme", "oneplus")) {
+            tries.add(component("com.coloros.safecenter",
+                    "com.coloros.safecenter.permission.floatwindow.FloatWindowListActivity"));
+        }
+        tries.add(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + pkg)));
+        tries.add(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+        startFirst(tries);
+    }
+
+    private void openAutoStartSettings() {
+        List<Intent> tries = new ArrayList<>();
+        tries.add(component("com.vivo.permissionmanager",
+                "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"));
+        tries.add(component("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"));
+        tries.add(component("com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"));
+        tries.add(component("com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+        tries.add(component("com.coloros.safecenter",
+                "com.coloros.safecenter.permission.startup.StartupAppListActivity"));
+        tries.add(component("com.coloros.safecenter",
+                "com.coloros.safecenter.startupapp.StartupAppListActivity"));
+        tries.add(component("com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"));
+        startFirst(tries);
+    }
+
+    /** Opens the first settings screen that exists on this phone, else the app's info page. */
+    private void startFirst(List<Intent> tries) {
+        for (Intent i : tries) {
+            try {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
     }
 
     private void openSettings(Intent i) {
