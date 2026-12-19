@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ahsan.voicereminder'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.ahsan.voicereminder'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        // fixed key so every new build installs as an update over the old one
+        fixed {
+            storeFile file('voice-reminder.keystore')
+            storePassword 'voicereminder'
+            keyAlias 'voicereminder'
+            keyPassword 'voicereminder'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

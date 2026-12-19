@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- mic body -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,30 C58.4,30 62,33.6 62,38 L62,54 C62,58.4 58.4,62 54,62 C49.6,62 46,58.4 46,54 L46,38 C46,33.6 49.6,30 54,30 Z" />
+    <!-- mic holder -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M39,52 C39,60.3 45.7,67 54,67 C62.3,67 69,60.3 69,52" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M54,67 L54,76 M46,77 L62,77" />
+    <!-- clock badge -->
+    <path android:fillColor="#FBBF24"
+        android:pathData="M72,62 m-10,0 a10,10 0,1 1,20 0 a10,10 0,1 1,-20 0" />
+    <path android:strokeColor="#4F46E5" android:strokeWidth="2.5" android:strokeLineCap="round"
+        android:pathData="M72,56 L72,62 L76,64" />
+</vector>
