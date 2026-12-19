@@ -27,8 +27,10 @@ public final class ReminderParser {
     private static final String B1 = "(?<![\\p{L}\\p{M}\\p{N}])";
     private static final String B2 = "(?![\\p{L}\\p{M}\\p{N}])";
 
-    private static final String BAJE = "(?:baje|bjay|bje|bajay|bajey|baj|bajy|بجے|بجی|o'clock|oclock|o clock)";
-    private static final String MIN = "(?:minutes|minute|mins|min|minat|mint|minit|منٹ)";
+    private static final String BAJE = "(?:baje|bjay|bje|bajay|bajey|bajy|baj|bj|بجے|بجی|بج|o'clock|oclock|o clock)";
+    /** "baj kar", "bj kr", "baje ke", "bajkar", "بج کر", "بجکر", "بج کے" ... */
+    private static final String BAJKAR = "(?:(?:baje|bjay|bje|bajay|bajey|bajy|baj|bj)\\s*(?:kar|kr|ke|kay|kai|kae|k)|bajkar|bajkr|bajke|bjkr|bjke|بجے\\s*(?:کر|کے)|بج\\s*(?:کر|کے)|بجکر|بجکے)";
+    private static final String MIN = "(?:minutes|minute|minuts|minut|mins|min|minat|mint|minit|mnt|منٹ)";
     private static final String HOUR = "(?:ghante|ghanta|ghantay|ghantey|gante|ganta|hours|hour|hrs|hr|گھنٹے|گھنٹہ|گھنٹا)";
     private static final String DAYW = "(?:days|day|din|دن)";
     private static final String AFTER = "(?:baad|bad|bd|mein|me|main|later|بعد|میں)";
@@ -42,19 +44,62 @@ public final class ReminderParser {
                 {"1", "ek", "aik", "ik", "one", "ایک"},
                 {"2", "do", "two", "دو"},
                 {"3", "teen", "tin", "three", "تین"},
-                {"4", "char", "chaar", "chār", "four", "چار"},
+                {"4", "char", "chaar", "four", "چار"},
                 {"5", "panch", "paanch", "panj", "five", "پانچ"},
-                {"6", "chhe", "chhay", "che", "chay", "cheh", "chhey", "six", "چھ", "چھے"},
+                {"6", "chhe", "chhay", "che", "chay", "cheh", "chhey", "chey", "six", "چھ", "چھے"},
                 {"7", "saat", "sat", "seven", "سات"},
                 {"8", "aath", "ath", "aat", "eight", "آٹھ"},
                 {"9", "nau", "nao", "nine", "نو"},
                 {"10", "das", "dus", "ten", "دس"},
-                {"11", "gyarah", "gyara", "giyarah", "giyara", "eleven", "گیارہ"},
+                {"11", "gyarah", "gyara", "giyarah", "giyara", "gyaara", "eleven", "گیارہ"},
                 {"12", "barah", "bara", "baara", "baarah", "twelve", "بارہ"},
+                {"13", "terah", "tera", "thirteen", "تیرہ"},
+                {"14", "chaudah", "chauda", "choda", "chodah", "fourteen", "چودہ"},
                 {"15", "pandrah", "pandra", "fifteen", "پندرہ"},
-                {"20", "bees", "twenty", "بیس"},
-                {"30", "tees", "thirty", "تیس"},
-                {"45", "paintalis", "pentalis", "forty five", "fortyfive", "پینتالیس"},
+                {"16", "solah", "sola", "sixteen", "سولہ"},
+                {"17", "satrah", "satra", "seventeen", "سترہ"},
+                {"18", "atharah", "athara", "athaara", "eighteen", "اٹھارہ"},
+                {"19", "unnees", "unees", "unis", "unnis", "nineteen", "انیس"},
+                {"20", "bees", "bis", "twenty", "بیس"},
+                {"21", "ikkees", "ikees", "ikis", "ikkis", "اکیس"},
+                {"22", "baees", "bais", "baais", "baees", "بائیس"},
+                {"23", "teis", "tais", "teyees", "tayees", "تئیس"},
+                {"24", "chaubees", "chobees", "chobis", "chaubis", "چوبیس"},
+                {"25", "pachees", "pachchees", "pachis", "pachchis", "پچیس"},
+                {"26", "chhabbees", "chabees", "chabbis", "chhabis", "چھبیس"},
+                {"27", "sattaees", "satais", "sattais", "ستائیس"},
+                {"28", "atthaees", "athais", "athaees", "atthais", "اٹھائیس"},
+                {"29", "untees", "untis", "انتیس"},
+                {"30", "tees", "tis", "thirty", "تیس"},
+                {"31", "iktees", "ikattees", "iktis", "اکتیس"},
+                {"32", "battees", "batis", "battis", "بتیس"},
+                {"33", "taintees", "tetis", "taintis", "tentis", "تینتیس"},
+                {"34", "chauntees", "chontis", "chauntis", "چونتیس"},
+                {"35", "paintees", "pentis", "paintis", "painteess", "پینتیس"},
+                {"36", "chhattees", "chattis", "chhattis", "چھتیس"},
+                {"37", "saintees", "saintis", "sentis", "سینتیس"},
+                {"38", "artees", "adtees", "artis", "adtis", "اڑتیس"},
+                {"39", "untalees", "untalis", "انتالیس"},
+                {"40", "chalees", "chalis", "chaalees", "chaalis", "chalees", "forty", "چالیس"},
+                {"41", "iktalees", "iktalis", "اکتالیس"},
+                {"42", "bayalees", "byalis", "bayalis", "biyalis", "بیالیس"},
+                {"43", "taintalees", "tentalis", "taintalis", "تینتالیس"},
+                {"44", "chawalees", "chavalis", "chawalis", "چوالیس"},
+                {"45", "paintalees", "pentalis", "paintalis", "paintalis", "پینتالیس"},
+                {"46", "chhiyalees", "chiyalis", "chhiyalis", "چھیالیس"},
+                {"47", "saintalees", "saintalis", "sentalis", "سینتالیس"},
+                {"48", "artalees", "adtalis", "artalis", "adtalees", "اڑتالیس"},
+                {"49", "unchaas", "unchas", "انچاس"},
+                {"50", "pachaas", "pachas", "fifty", "پچاس"},
+                {"51", "ikyavan", "ikawan", "ikyawan", "اکاون"},
+                {"52", "baavan", "bawan", "baawan", "باون"},
+                {"53", "tirpan", "tarpan", "ترپن"},
+                {"54", "chauvan", "chowan", "chauwan", "چون"},
+                {"55", "pachpan", "پچپن"},
+                {"56", "chhappan", "chappan", "چھپن"},
+                {"57", "sattavan", "satawan", "sattawan", "ستاون"},
+                {"58", "atthavan", "athawan", "atthawan", "اٹھاون"},
+                {"59", "unsath", "unsaath", "انسٹھ"},
         };
         for (String[] row : nums) {
             int v = Integer.parseInt(row[0]);
@@ -140,14 +185,10 @@ public final class ReminderParser {
         if (input == null) return null;
         String w = normalize(input);
 
-        // 1) number words directly before a time unit -> digits ("paanch baje" -> "5 baje")
-        Matcher m = p(B1 + "(" + alt(NUM) + ")\\s+(" + BAJE + "|" + HOUR + "|" + MIN + "|" + DAYW + ")" + B2).matcher(w);
-        StringBuffer sbuf = new StringBuffer();
-        while (m.find()) {
-            m.appendReplacement(sbuf, NUM.get(m.group(1).toLowerCase(Locale.ROOT)) + " " + Matcher.quoteReplacement(m.group(2)));
-        }
-        m.appendTail(sbuf);
-        w = sbuf.toString();
+        // 1) number words -> digits, only where they are clearly part of a time
+        //    ("nau baj kar chalees minute", "nine forty pm", "paanch baje", "نو بج کر چالیس منٹ")
+        w = numberWordsToDigits(w);
+        Matcher m;
 
         // 2) Urdu fractions: saarhe 5 -> 5:30, sawa 5 -> 5:15, paune 5 -> 4:45, dedh -> 1:30, dhai -> 2:30
         w = replaceFraction(w, "(?:saarhe|sarhe|saadhe|sadhe|sarhay|saray|saare|ساڑھے)", 0, 30);
@@ -156,14 +197,15 @@ public final class ReminderParser {
         w = p(B1 + "(?:dedh|deedh|derh|ڈیڑھ)" + B2).matcher(w).replaceAll(" 1:30 ");
         w = p(B1 + "(?:dhai|dhaai|dhaayi|arhai|adhai|ڈھائی)" + B2).matcher(w).replaceAll(" 2:30 ");
 
-        // 3) "5 baj kar 10 minute" -> "5:10 baje"
-        m = p(B1 + "(\\d{1,2})\\s*(?:baj\\s*kar|bajkar|baj ke|بج\\s*کر)\\s*(\\d{1,2})\\s*(?:" + MIN + ")?" + B2).matcher(w);
-        sbuf = new StringBuffer();
-        while (m.find()) {
-            m.appendReplacement(sbuf, " " + m.group(1) + ":" + String.format(Locale.ROOT, "%02d", Integer.parseInt(m.group(2))) + " baje ");
-        }
-        m.appendTail(sbuf);
-        w = sbuf.toString();
+        // 3) clock time with minutes said separately -> "H:MM baje"
+        //    "9 baj kar 40 minute", "9 bj kr 40 min", "9 baje 40 minute", "9 بج کر 40 منٹ"
+        m = p(B1 + "(\\d{1,2})\\s*" + BAJKAR + "\\s*(\\d{1,2})\\s*(?:" + MIN + ")?" + B2).matcher(w);
+        w = toClock(m);
+        m = p(B1 + "(\\d{1,2})\\s*" + BAJE + "\\s*(\\d{1,2})\\s*" + MIN + B2).matcher(w);
+        w = toClock(m);
+        //    "9 40 pm", "9 40 baje", "9 40 pe" (recogniser dropped the colon)
+        m = p(B1 + "(\\d{1,2})\\s+(\\d{2})(?=\\s*(?:am|pm|" + BAJE + "|par|pe|pr|per|پر|ko|کو|on)" + B2 + ")").matcher(w);
+        w = toClock(m);
 
         long relMinutes = -1;
         int relDays = 0;
@@ -260,11 +302,12 @@ public final class ReminderParser {
 
         // 7) clock time
         int hour = -1, minute = 0;
-        m = p(B1 + "(?:at\\s*)?(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?\\s*(?:" + BAJE + ")?" + B2).matcher(w);
+        m = p(B1 + "(?:at\\s*)?(\\d{1,2})[:.](\\d{2})\\s*(am|pm)?\\s*(?:" + BAJE + ")?(?:\\s*(am|pm))?" + B2).matcher(w);
         if (m.find()) {
             hour = Integer.parseInt(m.group(1));
             minute = Integer.parseInt(m.group(2));
-            if (m.group(3) != null) period = m.group(3).equals("am") ? Period.AM : Period.PM;
+            String ap = m.group(3) != null ? m.group(3) : m.group(4);
+            if (ap != null) period = ap.equals("am") ? Period.AM : Period.PM;
             w = blank(w, m);
         } else {
             m = p(B1 + "(?:at\\s*)?(\\d{1,2})\\s*(am|pm)" + B2).matcher(w);
@@ -393,6 +436,79 @@ public final class ReminderParser {
         return r;
     }
 
+    /** Rewrites each match (hour group 1, minute group 2) as " H:MM baje ". */
+    private static String toClock(Matcher m) {
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            int h = Integer.parseInt(m.group(1));
+            int mi = Integer.parseInt(m.group(2));
+            String rep = (h <= 23 && mi <= 59)
+                    ? " " + h + ":" + String.format(Locale.ROOT, "%02d", mi) + " baje "
+                    : m.group();
+            m.appendReplacement(sb, Matcher.quoteReplacement(rep));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    // short words that also mean something else ("kar do", "aik kaam") -> only converted right before a time unit
+    private static final java.util.Set<String> RISKY = new java.util.HashSet<>(java.util.Arrays.asList(
+            "do", "دو", "ek", "aik", "ik", "ایک", "sat", "tin", "ath", "aat", "che", "sola", "tera", "tis", "bis",
+            "one", "chon", "چون", "نو", "nao"));
+
+    private static String numberWordsToDigits(String w) {
+        String numAlt = alt(NUM);
+        // English "forty five" / "forty-five" -> 45
+        Matcher m = p(B1 + "(twenty|thirty|forty|fifty)[\\s-]+(one|two|three|four|five|six|seven|eight|nine)" + B2).matcher(w);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            int v = NUM.get(m.group(1).toLowerCase(Locale.ROOT)) + NUM.get(m.group(2).toLowerCase(Locale.ROOT));
+            m.appendReplacement(sb, String.valueOf(v));
+        }
+        m.appendTail(sb);
+        w = sb.toString();
+
+        String unit = "(?:" + BAJKAR + "|" + BAJE + "|" + HOUR + "|" + MIN + "|" + DAYW + "|am|pm)";
+        // a) number word right before a unit: "nau baje", "chalees minute", "forty pm"
+        // b) number word right after "baj kar"/"baje": "baj kar chalees", "baje paintalees"
+        // c) number word right before another number + unit: "nine 40 pm" (after a/b have run)
+        for (int pass = 0; pass < 3; pass++) {
+            m = p(B1 + "(" + numAlt + ")(?=\\s+" + unit + B2 + ")").matcher(w);
+            sb = new StringBuffer();
+            while (m.find()) m.appendReplacement(sb, String.valueOf(NUM.get(m.group(1).toLowerCase(Locale.ROOT))));
+            m.appendTail(sb);
+            w = sb.toString();
+
+            m = p("(" + BAJKAR + "|" + BAJE + ")(\\s+)(" + numAlt + ")" + B2).matcher(w);
+            sb = new StringBuffer();
+            while (m.find()) {
+                m.appendReplacement(sb, Matcher.quoteReplacement(m.group(1) + m.group(2)
+                        + NUM.get(m.group(3).toLowerCase(Locale.ROOT))));
+            }
+            m.appendTail(sb);
+            w = sb.toString();
+
+            m = p(B1 + "(" + numAlt + ")(?=\\s+\\d{1,2}\\s*(?:" + unit + "|:))").matcher(w);
+            sb = new StringBuffer();
+            while (m.find()) {
+                String word = m.group(1).toLowerCase(Locale.ROOT);
+                m.appendReplacement(sb, RISKY.contains(word) ? Matcher.quoteReplacement(m.group(1))
+                        : String.valueOf(NUM.get(word)));
+            }
+            m.appendTail(sb);
+            w = sb.toString();
+        }
+        // "at nine" (English)
+        m = p(B1 + "at\\s+(" + numAlt + ")" + B2).matcher(w);
+        sb = new StringBuffer();
+        while (m.find()) {
+            String word = m.group(1).toLowerCase(Locale.ROOT);
+            m.appendReplacement(sb, "at " + NUM.get(word));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
     private static String replaceFraction(String w, String word, int hourDelta, int minutes) {
         Matcher m = p(B1 + word + "\\s*(\\d{1,2})" + B2).matcher(w);
         StringBuffer sb = new StringBuffer();
@@ -425,7 +541,7 @@ public final class ReminderParser {
             sb.append(words[i]);
         }
         String out = sb.toString().trim();
-        if (out.isEmpty()) out = original.trim();
+        if (out.isEmpty()) out = "Reminder";
         else {
             // restore the speaker's original capitalisation ("ali" -> "Ali")
             String[] orig = original.split("\\s+");
